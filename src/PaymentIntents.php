@@ -82,14 +82,56 @@ class PaymentIntents
         return ApiRequest::send($this->http, 'POST', self::rutaDelCobro($intentId) . '/cancel');
     }
 
-    public function list(int $limit = 10, ?string $startingAfter = null): array
-    {
-        $query = ['limit' => $limit];
-        if ($startingAfter) {
-            $query['starting_after'] = $startingAfter;
-        }
+    /**
+     * List payment intents, newest first. Secret key.
+     *
+     * `has_more`: there are more in the direction you asked for. Walk it with
+     * `$startingAfter` (older) or `$endingBefore` (newer). `$offset` (up to
+     * 100000, not with the cursors) jumps to a page by its number; new charges
+     * shift the rows, so fix `$createdLt`.
+     *
+     * @param 'created'|'settled'|'expired'|'cancelled'|null $status
+     * @param int|null $createdGte Created at or after this instant (Unix seconds).
+     * @param int|null $createdLt  Created before this instant (Unix seconds).
+     * @return array{data: list<array<string, mixed>>, has_more: bool}
+     */
+    public function list(
+        int $limit = 10,
+        ?string $startingAfter = null,
+        ?string $endingBefore = null,
+        ?int $offset = null,
+        ?string $status = null,
+        ?int $createdGte = null,
+        ?int $createdLt = null,
+    ): array {
         return ApiRequest::send($this->http, 'GET', '/v1/payment_intents', [
-            'query' => $query,
+            'query' => ApiRequest::consulta([
+                'limit' => $limit,
+                'starting_after' => $startingAfter,
+                'ending_before' => $endingBefore,
+                'offset' => $offset,
+                'status' => $status,
+                'created_gte' => $createdGte,
+                'created_lt' => $createdLt,
+            ]),
+        ]);
+    }
+
+    /**
+     * Totals of a period: amounts, what happened to the charges, a series by
+     * hour (up to 31 days) or day (up to 366), and activity by weekday and hour.
+     * USDC only, in base units (6 decimals). Secret key.
+     *
+     * @param int $from Start, included (Unix seconds).
+     * @param int $to   End, not included (Unix seconds).
+     * @param 'hour'|'day' $interval
+     * @param string $timezone IANA zone where days and hours are cut.
+     * @return array<string, mixed>
+     */
+    public function summary(int $from, int $to, string $interval = 'day', string $timezone = 'UTC'): array
+    {
+        return ApiRequest::send($this->http, 'GET', '/v1/payment_intents/summary', [
+            'query' => compact('from', 'to', 'interval', 'timezone'),
         ]);
     }
 

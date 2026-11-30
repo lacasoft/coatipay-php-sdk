@@ -118,14 +118,25 @@ class Webhooks
         );
     }
 
-    /** Deliveries that exhausted their retries, newest first. Secret key. */
-    public function listDeadLetters(?int $limit = null): array
-    {
+    /**
+     * Deliveries that exhausted their retries, newest first. Next page with
+     * `$startingAfter` (older), previous with `$endingBefore`. Secret key.
+     */
+    public function listDeadLetters(
+        ?int $limit = null,
+        ?string $startingAfter = null,
+        ?string $endingBefore = null,
+    ): array {
+        $query = ApiRequest::consulta([
+            'limit' => $limit,
+            'starting_after' => $startingAfter,
+            'ending_before' => $endingBefore,
+        ]);
         return ApiRequest::send(
             $this->http,
             'GET',
             '/v1/webhooks/dead_letters',
-            $limit !== null ? ['query' => ['limit' => $limit]] : [],
+            $query !== [] ? ['query' => $query] : [],
         );
     }
 

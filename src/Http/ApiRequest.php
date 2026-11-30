@@ -13,6 +13,17 @@ use CoatiPay\Errors\NetworkError;
 class ApiRequest
 {
     /**
+     * La consulta de una petición: lo que no se da (o va vacío) no se manda.
+     *
+     * @param array<string, int|string|null> $params
+     * @return array<string, int|string>
+     */
+    public static function consulta(array $params): array
+    {
+        return array_filter($params, static fn ($valor) => $valor !== null && $valor !== '');
+    }
+
+    /**
      * Send an HTTP request through Guzzle and decode the JSON response.
      *
      * The same rule in every CoatiPay SDK (shared vectors:

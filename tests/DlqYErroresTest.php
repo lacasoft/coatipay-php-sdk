@@ -59,6 +59,60 @@ class DlqYErroresTest extends TestCase
         $this->assertSame('whd_1', $r['data'][0]['delivery_id']);
     }
 
+    public function testListDeadLettersPasaElCursorYSinNadaNoLlevaConsulta(): void
+    {
+        foreach ([
+            [['startingAfter' => 'dlq_1'], 'starting_after=dlq_1'],
+            [['limit' => 5, 'endingBefore' => 'dlq_2'], 'limit=5&ending_before=dlq_2'],
+            [[], ''],
+        ] as [$argumentos, $consulta]) {
+            $cliente = $this->cliente(new Response(200, [], json_encode(['data' => [], 'has_more' => false])));
+            $cliente->webhooks->listDeadLetters(...$argumentos);
+            $this->assertSame($consulta, $this->historial[0]['request']->getUri()->getQuery());
+        }
+    }
+
+    public function testListMandaLosFiltrosConLosNombresDeLaApi(): void
+    {
+        $cliente = $this->cliente(new Response(200, [], json_encode(['data' => [], 'has_more' => false])));
+        $cliente->paymentIntents->list(
+            limit: 20,
+            endingBefore: 'pi_a',
+            offset: 40,
+            status: 'settled',
+            createdGte: 1790000000,
+            createdLt: 1790086400,
+        );
+        $peticion = $this->historial[0]['request'];
+        $this->assertSame('/v1/payment_intents', $peticion->getUri()->getPath());
+        parse_str($peticion->getUri()->getQuery(), $consulta);
+        $this->assertSame([
+            'limit' => '20', 'ending_before' => 'pi_a', 'offset' => '40', 'status' => 'settled',
+            'created_gte' => '1790000000', 'created_lt' => '1790086400',
+        ], $consulta);
+    }
+
+    public function testListNoMandaLoVacio(): void
+    {
+        $cliente = $this->cliente(new Response(200, [], json_encode(['data' => [], 'has_more' => false])));
+        $cliente->paymentIntents->list(10, '');
+        $this->assertSame('limit=10', $this->historial[0]['request']->getUri()->getQuery());
+    }
+
+    public function testSummaryPideElPeriodo(): void
+    {
+        $cliente = $this->cliente(new Response(200, [], json_encode(['totals' => ['net' => 985000]])));
+        $r = $cliente->paymentIntents->summary(1790000000, 1790086400, timezone: 'America/Mexico_City');
+        $peticion = $this->historial[0]['request'];
+        $this->assertSame('GET', $peticion->getMethod());
+        $this->assertSame('/v1/payment_intents/summary', $peticion->getUri()->getPath());
+        $this->assertSame(
+            'from=1790000000&to=1790086400&interval=day&timezone=America%2FMexico_City',
+            $peticion->getUri()->getQuery(),
+        );
+        $this->assertSame(985000, $r['totals']['net']);
+    }
+
     public function testReplayDeadLetterPidePost(): void
     {
         $cliente = $this->cliente(new Response(202, [], json_encode([...self::ENTREGA, 'replayed_at' => 1790000100])));
