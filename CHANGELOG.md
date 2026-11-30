@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.2.2 — 2026-11-30
+
+### Added
+
+- `paymentIntents->summary($from, $to, $interval = 'day', $timezone = 'UTC')`:
+  totals, outcomes, series by hour or day, and activity of a period.
+- `paymentIntents->list` accepts `$endingBefore`, `$offset`, `$status`,
+  `$createdGte` and `$createdLt`.
+- `webhooks->listDeadLetters` accepts `$startingAfter` and `$endingBefore`.
+
+### Changed
+
+- **The API no longer lists charges with a publishable key (`pk_…`)**, nor
+  returns `client_secret` to one: `list` and `summary` need the secret key.
+  This is the API's behavior with any SDK version.
+- **An unknown cursor is now a 400 `invalid_request`**; the API used to return
+  an empty list. Also with any SDK version.
+
 ## v0.2.1 — 2026-11-19
 
 Security fix. **Upgrade if you pass a payment id that you did not get from the

@@ -40,7 +40,41 @@ $intent = $relay->paymentIntents->create(
 echo $intent['id'], ' ', $intent['status'];  // "pi_…", "created"
 ```
 
-Other payment-intent methods: `retrieve($id)`, `list($limit = 10, $startingAfter = null)`, `cancel($id)`.
+Other payment-intent methods: `retrieve($id)`, `cancel($id)`.
+
+## Listing charges and totals
+
+```php
+$page = $relay->paymentIntents->list(50, status: 'settled');
+$next = $relay->paymentIntents->list(
+    50,
+    startingAfter: end($page['data'])['id'],
+    status: 'settled',
+);
+```
+
+`status`, `createdGte` (included) and `createdLt` (not included, Unix seconds)
+narrow the list, newest first. `has_more` says whether there are more in the
+direction you asked for: walk it with `startingAfter` (older) or
+`endingBefore` (newer). `offset` jumps to a page by its number, up to 100000;
+it does not combine with the cursors.
+
+```php
+$summary = $relay->paymentIntents->summary(
+    from: 1793512800,  // included
+    to: 1796104800,    // not included
+    interval: 'day',
+    timezone: 'America/Mexico_City',
+);
+echo $summary['totals']['net'];
+```
+
+Amounts are USDC base units (6 decimals). `totals`, `series` and `activity` count
+what settled in the period; `outcomes`, what was created in it. The same cursors
+work in `webhooks->listDeadLetters`.
+
+Both need your secret key: with a publishable key (`pk_…`) they are
+`insufficient_permissions`.
 
 ## Gasless settlement with ERC-3009
 
