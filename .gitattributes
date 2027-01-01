@@ -1,0 +1,5 @@
+# Solo para desarrollar el SDK: no viaja en el paquete de Composer.
+/.github export-ignore
+/.gitattributes export-ignore
+/composer.lock export-ignore
+/phpstan.neon export-ignore

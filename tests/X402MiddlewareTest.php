@@ -26,7 +26,6 @@ class X402MiddlewareTest extends TestCase
         $client = new CoatiPay('sk_live_x402test', 'https://api.test.coatipay.com', 30.0, '0xMerchantWallet123');
         $ref = new \ReflectionClass($client);
         $httpProp = $ref->getProperty('http');
-        $httpProp->setAccessible(true);
         $httpProp->setValue($client, $http);
 
         return $client;
@@ -177,7 +176,6 @@ class X402MiddlewareTest extends TestCase
         $client = new CoatiPay('sk_live_x402test');
         $ref = new \ReflectionClass($client);
         $httpProp = $ref->getProperty('http');
-        $httpProp->setAccessible(true);
         $httpProp->setValue($client, $http);
 
         $middleware = new X402Middleware($client, [

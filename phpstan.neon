@@ -1,0 +1,9 @@
+parameters:
+    level: 8
+    paths:
+        - src
+        - bin
+    # El rango que admite composer.json y prueba el CI.
+    phpVersion:
+        min: 80100
+        max: 80500

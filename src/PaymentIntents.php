@@ -53,6 +53,9 @@ class PaymentIntents
      * `$idempotencyKey` makes it safe to retry: the same key with the same
      * parameters returns the same intent instead of creating another one (and
      * other parameters with the same key are an `idempotency_key_reused` error).
+     *
+     * @param array<string, mixed> $metadata
+     * @return array<string, mixed>
      */
     public function create(
         int $amount,
@@ -68,6 +71,7 @@ class PaymentIntents
 
     /**
      * @throws \InvalidArgumentException if `$intentId` is not a payment intent id (`pi_…`); no request is made.
+     * @return array<string, mixed>
      */
     public function retrieve(string $intentId): array
     {
@@ -76,6 +80,7 @@ class PaymentIntents
 
     /**
      * @throws \InvalidArgumentException if `$intentId` is not a payment intent id (`pi_…`); no request is made.
+     * @return array<string, mixed>
      */
     public function cancel(string $intentId): array
     {
@@ -104,7 +109,8 @@ class PaymentIntents
         ?int $createdGte = null,
         ?int $createdLt = null,
     ): array {
-        return ApiRequest::send($this->http, 'GET', '/v1/payment_intents', [
+        /** @var array{data: list<array<string, mixed>>, has_more: bool} $pagina La forma la fija la API. */
+        $pagina = ApiRequest::send($this->http, 'GET', '/v1/payment_intents', [
             'query' => ApiRequest::consulta([
                 'limit' => $limit,
                 'starting_after' => $startingAfter,
@@ -115,6 +121,7 @@ class PaymentIntents
                 'created_lt' => $createdLt,
             ]),
         ]);
+        return $pagina;
     }
 
     /**
@@ -206,6 +213,7 @@ class PaymentIntents
 
     /**
      * @throws \InvalidArgumentException if `$intentId` is not a payment intent id (`pi_…`); no request is made.
+     * @return array<string, mixed>
      */
     public function submitAuthorization(string $intentId, SignedAuthorization $authorization): array
     {
@@ -219,6 +227,7 @@ class PaymentIntents
 
     /**
      * @param array<int, array{intent_id: string, authorization: SignedAuthorization}> $items
+     * @return array<string, mixed>
      */
     public function submitAuthorizationBatch(array $items): array
     {
