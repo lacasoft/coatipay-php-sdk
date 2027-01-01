@@ -256,4 +256,17 @@ class DlqYErroresTest extends TestCase
         $cliente->paymentIntents->create(1000000, 'usdc', 'base');
         $this->assertFalse($this->historial[0]['request']->hasHeader('Idempotency-Key'));
     }
+
+    public function testCreateSoloMandaMetadataSiTrae(): void
+    {
+        // Un array vacío de PHP se serializa como `[]` y la API lo rechaza.
+        $cuerpoDe = function (array ...$metadata): string {
+            $cliente = $this->cliente(new Response(201, [], json_encode(['id' => 'pi_1', 'status' => 'created'])));
+            $cliente->paymentIntents->create(1000000, 'usdc', 'base', ...$metadata);
+            return (string) $this->historial[0]['request']->getBody();
+        };
+        $sin = '{"amount":1000000,"currency":"usdc","chain":"base"}';
+        $con = '{"amount":1000000,"currency":"usdc","chain":"base","metadata":{"order_id":"o_1"}}';
+        $this->assertSame([$sin, $sin, $con], [$cuerpoDe(), $cuerpoDe([]), $cuerpoDe(['order_id' => 'o_1'])]);
+    }
 }

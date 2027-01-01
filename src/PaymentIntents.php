@@ -64,8 +64,10 @@ class PaymentIntents
         array $metadata = [],
         ?string $idempotencyKey = null,
     ): array {
+        // Un array vacío de PHP viaja como `[]`, y la API espera un objeto.
+        $cuerpo = compact('amount', 'currency', 'chain') + ($metadata !== [] ? compact('metadata') : []);
         return ApiRequest::send($this->http, 'POST', '/v1/payment_intents', [
-            'json' => compact('amount', 'currency', 'chain', 'metadata'),
+            'json' => $cuerpo,
         ] + ($idempotencyKey !== null && $idempotencyKey !== '' ? ['headers' => ['Idempotency-Key' => $idempotencyKey]] : []));
     }
 

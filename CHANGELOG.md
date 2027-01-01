@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.2.3 — 2027-01-01
+
+### Fixed
+
+- `paymentIntents->create` without `$metadata` (or with an empty array) failed
+  with a 400 `invalid_request`: it sent `"metadata": []` and the API expects an
+  object. It is now left out. On 0.2.2 and earlier, pass at least one key.
 
 ### Changed
 
