@@ -37,6 +37,7 @@ class Webhooks
      *     otherwise `no_matching_signature`.
      *
      * @param array{tolerance?: int, now?: int} $options `now` (seconds) is for tests.
+     * @return array<string, mixed>
      * @throws WebhookSignatureError (an InvalidArgumentException) with the `reason`.
      */
     public function verify(string $payload, string $signature, string $secret, array $options = []): array
@@ -85,6 +86,7 @@ class Webhooks
      * only returned here: store it.
      *
      * @param list<'payment_intent.created'|'payment_intent.settled'|'payment_intent.expired'|'payment_intent.cancelled'> $events
+     * @return array<string, mixed>
      */
     public function register(string $url, array $events): array
     {
@@ -109,18 +111,22 @@ class Webhooks
      */
     public function rotateSecret(string $id, ?int $keepPreviousFor = null): array
     {
-        return ApiRequest::send(
+        /** @var array{id: string, url: string, events: list<string>, secret: string, previous_secret_expires_at: int|null} $endpoint La forma la fija la API. */
+        $endpoint = ApiRequest::send(
             $this->http,
             'POST',
             '/v1/webhooks/' . rawurlencode($id) . '/rotate_secret',
             // Sin plazo no se manda cuerpo: lo pone la API.
             $keepPreviousFor !== null ? ['json' => ['keep_previous_for' => $keepPreviousFor]] : [],
         );
+        return $endpoint;
     }
 
     /**
      * Deliveries that exhausted their retries, newest first. Next page with
      * `$startingAfter` (older), previous with `$endingBefore`. Secret key.
+     *
+     * @return array<string, mixed>
      */
     public function listDeadLetters(
         ?int $limit = null,
@@ -143,6 +149,8 @@ class Webhooks
     /**
      * Send a dead letter again: the same event, with the same id, to the same
      * endpoint, retries reset. Secret key.
+     *
+     * @return array<string, mixed>
      */
     public function replayDeadLetter(string $id): array
     {

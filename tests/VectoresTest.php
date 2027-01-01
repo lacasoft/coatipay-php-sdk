@@ -292,7 +292,6 @@ class VectoresTest extends TestCase
             : new Response($respuesta['status'], [], $respuesta['cuerpo']);
         $cliente = new CoatiPay('sk_test_vectores');
         $prop = (new \ReflectionClass($cliente->paymentIntents))->getProperty('http');
-        $prop->setAccessible(true);
         $prop->setValue($cliente->paymentIntents, new Client(['handler' => HandlerStack::create(new MockHandler([$simulada]))]));
 
         if ($esperado['ok']) {

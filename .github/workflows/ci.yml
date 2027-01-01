@@ -5,26 +5,91 @@ on:
     branches: [master]
   pull_request:
 
+# Las acciones van fijadas por commit: una etiqueta (v7) se puede mover a otro
+# código sin que cambie nada aquí. Dependabot propone las actualizaciones.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Tests
-    runs-on: ubuntu-latest
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          php-version: '8.3'
+          persist-credentials: false
 
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      # Las versiones de composer.lock, resueltas para PHP 8.1 (config.platform)
+      # para que el mismo lockfile sirva en toda la matriz.
       - name: Install
         run: composer install --no-interaction --no-progress
 
       - name: Test
+        run: vendor/bin/phpunit --fail-on-deprecation --fail-on-warning
+
+  # Quien instala el SDK no usa nuestro lockfile: recibe las últimas versiones
+  # que admiten los rangos. Este job prueba justo eso.
+  latest:
+    name: Tests (latest dependencies)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      - name: Install
+        run: |
+          composer config --unset platform.php
+          composer update --no-interaction --no-progress
+
+      - name: Test
         run: vendor/bin/phpunit
+
+  checks:
+    name: Static analysis, audit & shared vectors
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Install
+        run: composer install --no-interaction --no-progress
+
+      - name: Audit dependencies
+        run: composer audit --locked
+
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress
 
       # Los vectores compartidos entre los SDK: tests/vectors tiene que ser la
       # copia de la ÚLTIMA versión publicada de @lacasoft/coatipay-protocol (los

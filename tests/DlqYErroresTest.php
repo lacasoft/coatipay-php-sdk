@@ -35,7 +35,6 @@ class DlqYErroresTest extends TestCase
         $http = new Client(['handler' => $pila] + $real->getValue($cliente)->getConfig());
         foreach ([$cliente, $cliente->webhooks, $cliente->paymentIntents] as $objeto) {
             $prop = (new \ReflectionClass($objeto))->getProperty('http');
-            $prop->setAccessible(true);
             $prop->setValue($objeto, $http);
         }
         return $cliente;

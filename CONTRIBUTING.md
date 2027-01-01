@@ -8,6 +8,7 @@ natural — ambos idiomas son bienvenidos en issues y pull requests.
 ```bash
 composer install
 vendor/bin/phpunit
+composer analyse      # PHPStan, nivel 8
 ```
 
 Requiere PHP **8.1 o superior**.

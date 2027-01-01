@@ -24,12 +24,10 @@ class PaymentIntentsTest extends TestCase
         $client = new CoatiPay('sk_live_test');
         $ref = new \ReflectionClass($client);
         $httpProp = $ref->getProperty('http');
-        $httpProp->setAccessible(true);
         $httpProp->setValue($client, $http);
 
         $piRef = new \ReflectionClass($client->paymentIntents);
         $piHttpProp = $piRef->getProperty('http');
-        $piHttpProp->setAccessible(true);
         $piHttpProp->setValue($client->paymentIntents, $http);
 
         return $client;
@@ -104,7 +102,6 @@ class PaymentIntentsTest extends TestCase
         $client = new CoatiPay('sk_live_test');
         $piRef = new \ReflectionClass($client->paymentIntents);
         $prop = $piRef->getProperty('http');
-        $prop->setAccessible(true);
         $prop->setValue($client->paymentIntents, $http);
         return $client;
     }
